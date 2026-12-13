@@ -47,13 +47,16 @@ export default {
  * @param {import("discord-api-types/v10").APIChatInputApplicationCommandInteractionData} ctx.data
  * @param {import("discord-api-types/v10").APIUser} ctx.user
  */
-  async run({ data, user, DCutils }) {
+  async run({ data, user, dc }) {
     const option1 = data.options?.find((opt) => opt.name == "friend");
     const targetId = option1?.type === ApplicationCommandOptionType.User ? option1.value : null;
     const targetUser = data?.resolved?.users?.[targetId];
 
     const option2 = data.options?.find(opt => opt.name == "type")
     const type = option2?.type === ApplicationCommandOptionType.String ? option2.value : null;
+
+    if (!targetUser)
+      return { content: "🌫️ *The mists part, but no such soul can be found…*" }
 
     if (user.id == targetId) {
       if (["punch", "kick", "yeet", "slap", "bite"].includes(type)) {
@@ -115,7 +118,7 @@ export default {
     const embed = new EmbedBuilder()
       .setDescription(`*<@${user.id}> ${type}s <@${targetUser.id}>*`)
       .setImage(resData?.url)
-      .setColor(DCutils.getRandomColor())
+      .setColor(dc.getRandomColor())
 
     const back = new ButtonBuilder()
       .setStyle(ButtonStyle.Primary)

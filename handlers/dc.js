@@ -1,9 +1,21 @@
-// module: DCutils
+// module: dc — small helpers around the Discord REST API.
+
+const DEFAULT_AVATAR = "https://cdn.discordapp.com/embed/avatars/0.png";
 
 /**
- * @param {import("discord-api-types/v10").APIUser} user 
-*/
+ * Human-readable name for a Discord user, with a safe fallback.
+ * @param {import("discord-api-types/v10").APIUser | null | undefined} user
+ */
+export function displayName(user) {
+  return user?.global_name || user?.username || "Unknown Traveler";
+}
+
+/**
+ * @param {import("discord-api-types/v10").APIUser | null | undefined} user
+ */
 export function avatarURL(user, { format = "png", size = "1024" } = {}) {
+  if (!user?.id) return DEFAULT_AVATAR;
+
   if (!user.avatar) {
     const defaultIndex = BigInt(user.id) % 6n;
     return `https://cdn.discordapp.com/embed/avatars/${defaultIndex}.png`;
@@ -48,6 +60,7 @@ export async function getUser(id = "@me") {
 }
 
 export default {
+  displayName,
   avatarURL,
   disableComponents,
   sendMessage,

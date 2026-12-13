@@ -21,7 +21,11 @@ export default {
         const targetId = data.options?.find(opt => opt.name === "traveler")?.value
         const amount = data.options?.find(opt => opt.name === "amount")?.value
 
-        const target = data?.resolved?.users?.[targetId] || user;
+        const target = data?.resolved?.users?.[targetId];
+
+        if (!target) {
+            return { content: "🌫️ *The mists part, but the traveler thou seekest cannot be found…*" };
+        }
 
         if (amount <= 0) {
             return { content: "Such trickery! Thou cannot transfer a void or negative sum of Mora." }

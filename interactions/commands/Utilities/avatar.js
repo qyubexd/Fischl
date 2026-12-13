@@ -1,5 +1,5 @@
 import { SlashCommandBuilder, EmbedBuilder } from "@discordjs/builders";
-import DCutils from "../../../handlers/DCutils.js";
+import dc from "../../../handlers/dc.js";
 
 export default {
   data: new SlashCommandBuilder()
@@ -14,11 +14,15 @@ export default {
   ephemeral: false,
 
   async run({ data, user }) {
-    const targetId =
-      data.options?.find(opt => opt.name === "traveler")?.value || user.id;
+    const travelerOption = data.options?.find(opt => opt.name === "traveler");
+    const targetId = travelerOption?.value || user.id;
 
-    const targetUser = data?.resolved?.users?.[targetId] || user;
-    const url = DCutils.avatarURL(targetUser, { size: "1024" });
+    const targetUser = data?.resolved?.users?.[targetId] || (travelerOption ? null : user);
+    if (!targetUser) {
+      return { content: "🌫️ *The mists part, but no such soul can be found…*" };
+    }
+
+    const url = dc.avatarURL(targetUser, { size: "1024" });
 
     return {
       content: url

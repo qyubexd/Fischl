@@ -16,7 +16,7 @@ export default {
         .setRequired(true)
     ),
   ephemeral: false,
-  run: async ({ data, DCutils }) => {
+  run: async ({ data, dc }) => {
     const username = data.options?.find(opt => opt.name === "username")?.value;
 
     const res = await fetch("https://users.roblox.com/v1/usernames/users", {
@@ -40,7 +40,7 @@ export default {
     const user = await jfetch(`https://users.roblox.com/v1/users/${userId}`);
 
     const embed = new EmbedBuilder()
-      .setColor(DCutils.getRandomColor())
+      .setColor(dc.getRandomColor())
       .setTitle(`✨ ${user.displayName} (${username})`)
       .setDescription(user.description || "🌙 This traveler has left no words behind…")
       .setImage(avatar.data[0]?.imageUrl || null)

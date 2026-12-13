@@ -1,6 +1,7 @@
 	import { EmbedBuilder, SlashCommandBuilder } from "@discordjs/builders"
-	import DCutils from "../../../handlers/DCutils.js";
+	import dc from "../../../handlers/dc.js";
 	import images from "../../../cache/images.js";
+	import { setLeaderboardScore } from "../../../handlers/leaderboard.js";
 
 	export default {
 	  data: new SlashCommandBuilder()
@@ -8,10 +9,7 @@
 	    .setDescription("Witness the gathering of the world's riches beneath the twilight gaze! ✨"),
 	  run: async ({ data, user }) => {
 	  	const selfMora = await redis.hget(user.id, "mora")
-
-	  	if(selfMora) {
-	  		await redis.zadd("leaderboard", { score: parseInt(selfMora), member: user.id })
-	  	}
+	  	await setLeaderboardScore(user.id, selfMora)
 
 	  	const topUsers = await redis.zrange("leaderboard", 0, 9, { rev: true, withScores: true });
 
@@ -32,9 +30,9 @@
 	  	}
 
 	  	const embed = new EmbedBuilder()
-	  		.setAuthor({ name: user.global_name || user.username, iconURL: DCutils.avatarURL(user) })
+	  		.setAuthor({ name: dc.displayName(user), iconURL: dc.avatarURL(user) })
 	  		.setTitle("🏆 Royal Treasury Standings")
-	  		.setColor(DCutils.getRandomColor())
+	  		.setColor(dc.getRandomColor())
 	  		.setDescription(description)
 	  		.setFooter({ text: "Absent from the scrolls? Use /leaderboard", iconURL: images.random("square") })
 

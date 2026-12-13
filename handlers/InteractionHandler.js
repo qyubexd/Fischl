@@ -1,6 +1,6 @@
 import { ComponentType, InteractionResponseType, InteractionType } from "discord-api-types/v10"
 import InteractionRegistry from "./InteractionRegistry.js";
-import DCutils from "./DCutils.js"
+import dc from "./dc.js"
 import { Redis } from "@upstash/redis";
 
 global.redis = Redis.fromEnv()
@@ -11,6 +11,15 @@ const redis = global.redis
  * @param {import("discord-api-types/v10").APIUser} user 
 */
 async function commands(body, user) {
+
+    if (!user)
+        return {
+            type: InteractionResponseType.ChannelMessageWithSource,
+            data: {
+                content: "Alas, the threads of fate could not identify thee… pray try again.",
+                flags: 64
+            }
+        }
 
     function formatTime(ttl) {
         const h = Math.floor(ttl / 3600);
@@ -61,7 +70,7 @@ async function commands(body, user) {
     const json = {
         type: 4,
         data: {
-            ...await command.run({ data, user, DCutils }),
+            ...await command.run({ data, user, dc }),
             flags: command.ephemeral ? 64 : 0
         }
     }
@@ -85,6 +94,15 @@ async function commands(body, user) {
 */
 async function components(body, user) {
 
+    if (!user)
+        return {
+            type: InteractionResponseType.ChannelMessageWithSource,
+            data: {
+                content: "Alas, the threads of fate could not identify thee… pray try again.",
+                flags: 64
+            }
+        }
+
     const args = body.data.custom_id.split("|")
     const { message, data } = body;
     const [key, action] = args
@@ -103,13 +121,13 @@ async function components(body, user) {
     if (group.index) {
         const { default: index } = await group.index();
 
-        const preResult = await index({ args, message, user, values, DCutils })
+        const preResult = await index({ args, message, user, values, dc })
         if (preResult) return preResult
     }
 
     if (action && group[action]) {
-        const { default: component } = await group.index();
-        return await component({ args, message, user, values, DCutils });
+        const { default: component } = await group[action]();
+        return await component({ args, message, user, values, dc });
     }
 }
 
@@ -119,22 +137,37 @@ async function components(body, user) {
 */
 async function modals(body, user) {
 
-    function getValues(components) {
-        const values = {};
-        for (const row of components) {
-            for (const comp of row.components) {
-                values[comp.custom_id] = comp.value;
+    if (!user)
+        return {
+            type: InteractionResponseType.ChannelMessageWithSource,
+            data: {
+                content: "Alas, the threads of fate could not identify thee… pray try again.",
+                flags: 64
+            }
+        }
+
+    // Walk action rows, label components (type 18) and their nested inputs/selects.
+    function getValues(components, values = {}) {
+        for (const comp of components || []) {
+            if (comp.component) {
+                getValues([comp.component], values);
+            } else if (comp.components) {
+                getValues(comp.components, values);
+            } else if (comp.custom_id) {
+                values[comp.custom_id] =
+                    comp.value !== undefined ? comp.value : comp.values?.[0];
             }
         }
         return values;
     }
 
-    let loader = InteractionRegistry[body.data.custom_id];
+    const loader = InteractionRegistry.modals[body.data.custom_id];
     if (!loader)
         return {
+            type: InteractionResponseType.ChannelMessageWithSource,
             data: {
-                type: InteractionResponseType.ChannelMessageWithSource,
-                content: "Alas, the interaction thou seekest is absent from the sacred registry, as though it were never inscribed by the threads of destiny.", flags: 64
+                content: "Alas, the interaction thou seekest is absent from the sacred registry, as though it were never inscribed by the threads of destiny.",
+                flags: 64
             }
         }
 

@@ -17,5 +17,5 @@ export default async ({ user, args, message }) => {
         }
 
     const error = message.content
-    const username = user.global_name || user.username
+    const username = user.global_name || user.username || "Unknown Traveler"
 }

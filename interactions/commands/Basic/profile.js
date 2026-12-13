@@ -1,6 +1,15 @@
 import { SlashCommandBuilder, EmbedBuilder, ButtonBuilder, ActionRowBuilder } from "@discordjs/builders"
 import { ButtonStyle } from "discord-api-types/v10";
 import images from "../../../cache/images.js"
+import {
+    resolveColor,
+    defaultStatus,
+    defaultBio,
+    moraTitle,
+    ozNote,
+    formatMora
+} from "../../../handlers/profileTheme.js"
+import { setLeaderboardScore } from "../../../handlers/leaderboard.js"
 
 export default {
     data: new SlashCommandBuilder()
@@ -12,41 +21,68 @@ export default {
         )
         .toJSON(),
     ephemeral: false,
-    async run({ data, user, DCutils }) {
-        
-        const targetId = data.options?.find(opt => opt.name === "traveler")?.value || user.id
-        const targetUser = data?.resolved?.users?.[targetId] || user
+    async run({ data, user, dc }) {
 
-        const avatarURL = DCutils.avatarURL(targetUser)
+        const travelerOption = data.options?.find(opt => opt.name === "traveler")
+        const targetId = travelerOption?.value || user.id
+        const targetUser = data?.resolved?.users?.[targetId] || (travelerOption ? null : user)
 
-        const mora = String(await redis.hget(targetId, "mora") || 0)
+        if (!targetUser)
+            return { content: "🌫️ *The mists part, but no such soul can be found…*" }
 
-        const components = [] 
-        if(targetId == user.id) {
+        const profileKey = `profile:${targetId}`
+
+        // Record first sighting so "Traveler since" is meaningful; never overwrite.
+        await redis.hsetnx(profileKey, "createdAt", String(Date.now()))
+
+        const [profile, moraRaw] = await Promise.all([
+            redis.hgetall(profileKey),
+            redis.hget(targetId, "mora"),
+        ])
+
+        const saved = profile || {}
+        const mora = Number(moraRaw) || 0
+
+        // Refresh the viewed user's score so their rank is accurate, then read it.
+        await setLeaderboardScore(targetId, mora)
+        let rank = null
+        const index = await redis.zrevrank("leaderboard", targetId)
+        if (index !== null && index !== undefined) rank = index + 1
+
+        const displayName = dc.displayName(targetUser)
+        const avatarURL = dc.avatarURL(targetUser)
+        const createdAt = Number(saved.createdAt) || Date.now()
+
+        const bio = (saved.bio || "").trim() || defaultBio(displayName)
+        const status = (saved.status || "").trim() || defaultStatus(targetId)
+        const showIcon = saved.icon !== "no"
+
+        const embed = new EmbedBuilder()
+            .setColor(resolveColor(saved.color, targetId))
+            .setAuthor({ name: displayName, iconURL: avatarURL })
+            .setDescription(`${bio}\n\n-# ${ozNote(mora, rank)}`)
+            .addFields(
+                { name: "💰 Mora", value: `**${formatMora(mora)}**`, inline: true },
+                { name: "🏆 Rank", value: rank ? `**#${rank}**` : "*Unranked*", inline: true },
+                { name: "🎖️ Title", value: moraTitle(mora), inline: true },
+                { name: "📅 Traveler since", value: `<t:${Math.floor(createdAt / 1000)}:R>`, inline: true },
+                { name: "✨ Status", value: status }
+            )
+            .setFooter({ text: "Prinzessin der Verurteilung · Oz", iconURL: images.random("square") })
+            .setTimestamp()
+
+        if (showIcon) embed.setThumbnail(avatarURL)
+
+        const components = []
+        if (targetId == user.id) {
             const button = new ButtonBuilder()
                 .setCustomId(`profile|${user.id}`)
                 .setEmoji({ name: "📝" })
                 .setLabel("Edit")
                 .setStyle(ButtonStyle.Primary)
 
-            const row = new ActionRowBuilder()
-                .addComponents(button)
-            components.push(row)
-
+            components.push(new ActionRowBuilder().addComponents(button))
         }
-
-        const embed = new EmbedBuilder()
-            .setColor(DCutils.getRandomColor())
-            .setAuthor({ name: targetUser.global_name || targetUser.username, iconURL: avatarURL })
-            .setThumbnail(avatarURL)
-            // .setDescription(`-# *Travelers will be able to add custom description here *`)
-            .addFields(
-                { name: "Mora Collected", value: `${mora} 💰` },
-                    { name: "Status", value: "The brave wanderer continues their sojourn through unknown lands…" },
-                    { name: "Note from Oz", value: "All deeds, great or small, are watched over by the Raven of Midnight." }
-            )
-            .setFooter({ text: "Prinzessin der Verurteilung", iconURL: images.random("square") })
-            .setTimestamp()
 
         return {
             embeds: [embed],

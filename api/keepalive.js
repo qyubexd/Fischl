@@ -1,7 +1,5 @@
 import { Redis } from "@upstash/redis";
 
-const redis = Redis.fromEnv();
-
 /**
  * Keep-alive endpoint so the Upstash free database does not archive from inactivity.
  * Must perform a real write (PING is unbilled and may not count as activity).
@@ -18,11 +16,19 @@ export default async function handler(req, res) {
     return res.status(401).json({ error: "Unauthorized" });
 
   try {
+    // Lazy init so a missing/misnamed env var is reported instead of crashing at import.
+    const redis = Redis.fromEnv();
+
     const count = await redis.incr("keepalive:count");
     await redis.set("keepalive:last", Date.now());
 
     return res.status(200).json({ ok: true, count });
   } catch (err) {
-    return res.status(500).json({ ok: false, error: String(err) });
+    const e = /** @type {any} */ (err);
+    return res.status(500).json({
+      ok: false,
+      name: e?.name,
+      message: e?.message ?? String(err),
+    });
   }
 }

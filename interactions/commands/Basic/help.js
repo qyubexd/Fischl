@@ -26,18 +26,18 @@ export default {
 
     ephemeral: false,
 
-    run: async ({ data, user, DCutils }) => {
-        const me = await DCutils.getUser();
+    run: async ({ data, user, dc }) => {
+        const me = await dc.getUser();
 
         let embed = new EmbedBuilder()
-            .setColor(DCutils.getRandomColor())
+            .setColor(dc.getRandomColor())
             .setAuthor({
-                name: user.global_name,
-                iconURL: DCutils.avatarURL(user)
+                name: dc.displayName(user),
+                iconURL: dc.avatarURL(user)
             })
             .setFooter({
-                text: me.global_name,
-                iconURL: DCutils.avatarURL(me)
+                text: dc.displayName(me),
+                iconURL: dc.avatarURL(me)
             })
             .setTimestamp()
             .setImage(images.random("landscape"));

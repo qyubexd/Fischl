@@ -71,7 +71,7 @@
           }
         ],
         "name": "side",
-        "description": "Declare thy chosen face of the coin—Heads or Tails?",
+        "description": "Declare thy chosen face of the coin・Heads or Tails?",
         "required": true
       },
       {
@@ -270,6 +270,13 @@
         "description": "Whooo doo youu wanna playy with?!!",
         "required": true,
         "type": 6
+      },
+      {
+        "min_value": 0,
+        "type": 4,
+        "name": "bet",
+        "description": "Mora each player wagers — winner takes it. Leave empty to play for free.",
+        "required": false
       }
     ],
     "name": "connect4",

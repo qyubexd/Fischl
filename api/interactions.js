@@ -1,6 +1,6 @@
 import { InteractionType, InteractionResponseType, ButtonStyle } from "discord-api-types/v10";
 
-import DCutils from "../handlers/DCutils.js";
+import dc from "../handlers/dc.js";
 import { ActionRowBuilder, ButtonBuilder, codeBlock, EmbedBuilder } from "@discordjs/builders";
 import nacl from "tweetnacl";
 import InteractionHandler from "../handlers/InteractionHandler.js";
@@ -53,7 +53,7 @@ export default async function handler(req, res) {
 
   /** @type {import("discord-api-types/v10").APIInteraction} body */
   const body = JSON.parse(rawBody); 
-  const user = body.user || body.member?.user;
+  const user = body.user ?? body.member?.user ?? null;
 
   try {
 
@@ -86,13 +86,14 @@ export default async function handler(req, res) {
     const errorBlock = codeBlock("javascript", (err.stack || err.toString()).slice(0, 1900))
 
     const embed = new EmbedBuilder()
-      .setAuthor({ name: user.global_name || user.username, iconURL: DCutils.avatarURL(user) })
+      .setAuthor({ name: dc.displayName(user), iconURL: dc.avatarURL(user) })
       .setTitle(err.name)
-      .setColor(DCutils.getRandomColor())
+      .setColor(dc.getRandomColor())
       .setDescription(err.message + errorBlock)
       .setTimestamp()
 
-    await DCutils.sendMessage({ content: `<@${user.id}>`, embeds: [embed] }, await get("reports-channel-ID"))
+    const mention = user?.id ? `<@${user.id}>` : "Unknown Traveler"
+    await dc.sendMessage({ content: mention, embeds: [embed] }, await get("reports-channel-ID"))
         
     return res.status(200).json({
       type: InteractionResponseType.ChannelMessageWithSource,
